@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مساحتي الشخصية</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f18; --surface: #161926; --surface2: #1e2235; --surface3: #252a42;
+    --accent: #6c63ff; --accent2: #a78bfa; --accent3: #38bdf8;
+    --green: #22c55e; --orange: #f97316; --red: #ef4444;
+    --text: #e8eaf6; --text2: #9ca3c4; --text3: #5a6185;
+    --border: #2a2f4a; --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+
+  /* LOADING */
+  #loadingScreen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; flex-direction: column; gap: 16px;
+  }
+  .loading-logo { font-size: 2.5rem; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .loading-spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* HEADER */
+  header { background: linear-gradient(135deg, #161926 0%, #1a1040 100%); border-bottom: 1px solid var(--border); padding: 16px 40px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 1.4rem; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .header-date { font-size: 0.82rem; color: var(--text3); background: var(--surface); border: 1px solid var(--border); padding: 5px 12px; border-radius: 20px; }
+  .sync-status { font-size: 0.75rem; padding: 4px 12px; border-radius: 20px; }
+  .sync-ok { background: rgba(34,197,94,0.15); color: var(--green); }
+  .sync-pending { background: rgba(249,115,22,0.15); color: var(--orange); }
+
+  /* NAV */
+  nav { display: flex; gap: 8px; padding: 16px 40px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  nav button { background: none; border: none; color: var(--text3); font-family: 'Tajawal', sans-serif; font-size: 0.92rem; font-weight: 500; padding: 9px 18px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: all 0.2s; border-radius: 8px 8px 0 0; }
+  nav button:hover { color: var(--text2); background: var(--surface); }
+  nav button.active { color: var(--accent2); border-bottom-color: var(--accent); background: var(--surface); }
+
+  /* MAIN */
+  main { padding: 28px 40px; max-width: 1200px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .section-title { font-size: 1.4rem; font-weight: 700; color: var(--text); margin-bottom: 22px; display: flex; align-items: center; gap: 10px; }
+  .section-title span.icon { width: 34px; height: 34px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: border-color 0.2s; }
+  .card:hover { border-color: var(--accent); }
+
+  textarea, input[type="text"] { font-family: 'Tajawal', sans-serif; background: var(--surface3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 9px 13px; font-size: 0.92rem; resize: vertical; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; direction: rtl; }
+  textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+  button.btn { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, var(--accent), #5b52e0); color: #fff; border: none; border-radius: 8px; padding: 9px 18px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s; white-space: nowrap; }
+  button.btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  button.btn-sm { padding: 5px 11px; font-size: 0.78rem; border-radius: 6px; }
+  button.btn-danger { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, var(--red), #c0392b); color: #fff; border: none; padding: 4px 9px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; transition: opacity 0.2s; }
+  button.btn-danger:hover { opacity: 0.8; }
+  button.btn-outline { font-family: 'Tajawal', sans-serif; background: none; border: 1px solid var(--border); color: var(--text2); padding: 9px 18px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 600; transition: border-color 0.2s; }
+  button.btn-outline:hover { border-color: var(--text2); }
+
+  /* MATRIX */
+  .matrix-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .matrix-label { display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 700; color: var(--text2); padding: 6px 8px; }
+  .matrix-label.vertical { writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg); }
+  .matrix-cell { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; min-height: 190px; transition: border-color 0.2s; }
+  .matrix-cell:hover { border-color: var(--accent); }
+  .cell-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .cell-badge { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; color: #fff; flex-shrink: 0; }
+  .badge-1 { background: var(--red); } .badge-2 { background: var(--green); }
+  .badge-3 { background: var(--orange); } .badge-4 { background: var(--text3); }
+  .cell-title { font-size: 0.72rem; font-weight: 600; color: var(--text2); }
+  .note-item { background: var(--surface2); border-radius: 7px; padding: 7px 10px; margin-bottom: 5px; font-size: 0.86rem; color: var(--text); display: flex; align-items: flex-start; gap: 7px; border-right: 3px solid transparent; animation: slideIn 0.2s ease; }
+  .cell-1 .note-item { border-right-color: var(--red); } .cell-2 .note-item { border-right-color: var(--green); }
+  .cell-3 .note-item { border-right-color: var(--orange); } .cell-4 .note-item { border-right-color: var(--text3); }
+  .note-item .del-btn { margin-right: auto; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.78rem; padding: 0 2px; flex-shrink: 0; transition: color 0.2s; }
+  .note-item .del-btn:hover { color: var(--red); }
+  .add-note-row { display: flex; gap: 7px; margin-top: 8px; }
+  .add-note-row textarea { min-height: 36px; height: 36px; resize: none; font-size: 0.82rem; padding: 7px 10px; }
+
+  /* TASKS */
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 24px; }
+  .day-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; min-height: 170px; display: flex; flex-direction: column; gap: 7px; }
+  .day-card.today { border-color: var(--accent); background: linear-gradient(180deg, #1e2040 0%, var(--surface) 100%); }
+  .day-name { font-size: 0.76rem; font-weight: 700; color: var(--accent2); text-align: center; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+  .day-card.today .day-name { color: var(--accent); }
+  .day-tasks { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .task-item { display: flex; align-items: flex-start; gap: 5px; background: var(--surface2); border-radius: 5px; padding: 4px 7px; font-size: 0.76rem; color: var(--text); animation: slideIn 0.2s ease; }
+  .task-item.done { opacity: 0.5; text-decoration: line-through; }
+  .task-item input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; accent-color: var(--accent); }
+  .task-del { margin-right: auto; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.7rem; padding: 0; transition: color 0.2s; }
+  .task-del:hover { color: var(--red); }
+  .add-task-row { display: flex; gap: 5px; }
+  .add-task-row input { font-size: 0.76rem; padding: 5px 8px; }
+  .add-task-row button { padding: 5px 9px; font-size: 0.76rem; }
+  .month-tasks-title { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .month-task-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; margin-bottom: 7px; animation: slideIn 0.2s ease; transition: border-color 0.2s; }
+  .month-task-item:hover { border-color: var(--accent); }
+  .month-task-item.done { opacity: 0.5; }
+  .month-task-item input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; flex-shrink: 0; }
+  .month-task-item span { font-size: 0.88rem; flex: 1; }
+  .month-task-item.done span { text-decoration: line-through; color: var(--text3); }
+  .month-add-row { display: flex; gap: 10px; margin-top: 12px; }
+
+  /* GOALS */
+  .goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .goal-card-title { font-size: 0.98rem; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .goal-item { display: flex; align-items: flex-start; gap: 9px; background: var(--surface2); border-radius: 9px; padding: 11px 13px; margin-bottom: 7px; font-size: 0.88rem; border-right: 3px solid var(--accent2); animation: slideIn 0.2s ease; }
+  .goal-item.done { opacity: 0.5; border-right-color: var(--green); }
+  .goal-item.done span { text-decoration: line-through; color: var(--text3); }
+  .goal-item input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; accent-color: var(--green); }
+  .goal-item span { flex: 1; }
+  .goal-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.82rem; transition: color 0.2s; }
+  .goal-del:hover { color: var(--red); }
+  .goal-add-row { display: flex; gap: 9px; margin-top: 11px; }
+
+  /* WORKS & HOBBIES */
+  .wh-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .wh-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .wh-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color 0.2s, transform 0.2s; }
+  .wh-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .wh-card-header { padding: 13px 15px; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid var(--border); }
+  .wh-type-badge { padding: 3px 9px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; }
+  .badge-work { background: rgba(108,99,255,0.2); color: var(--accent2); }
+  .badge-hobby { background: rgba(56,189,248,0.2); color: var(--accent3); }
+  .wh-card-name { font-size: 0.95rem; font-weight: 700; flex: 1; }
+  .wh-card-body { padding: 13px 15px; }
+  .wh-entry { background: var(--surface2); border-radius: 7px; padding: 9px 11px; margin-bottom: 7px; font-size: 0.85rem; color: var(--text2); display: flex; align-items: flex-start; gap: 7px; animation: slideIn 0.2s ease; }
+  .wh-entry::before { content: '◆'; color: var(--accent); font-size: 0.58rem; margin-top: 4px; flex-shrink: 0; }
+  .wh-entry-del { margin-right: auto; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.78rem; transition: color 0.2s; }
+  .wh-entry-del:hover { color: var(--red); }
+  .wh-add-entry { display: flex; gap: 7px; margin-top: 9px; }
+  .wh-add-entry input { font-size: 0.82rem; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px; width: 360px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: modalIn 0.25s ease; }
+  .modal h3 { font-size: 1.05rem; margin-bottom: 16px; }
+  .modal label { font-size: 0.82rem; color: var(--text2); display: block; margin-bottom: 5px; margin-top: 12px; }
+  .modal-btns { display: flex; gap: 9px; margin-top: 18px; }
+  .type-select { display: flex; gap: 9px; margin-top: 5px; }
+  .type-opt { flex: 1; padding: 9px; border-radius: 8px; border: 2px solid var(--border); text-align: center; cursor: pointer; font-size: 0.82rem; font-weight: 600; transition: all 0.2s; color: var(--text2); user-select: none; }
+  .type-opt.selected-work { border-color: var(--accent); color: var(--accent2); background: rgba(108,99,255,0.1); }
+  .type-opt.selected-hobby { border-color: var(--accent3); color: var(--accent3); background: rgba(56,189,248,0.1); }
+
+  .empty-state { text-align: center; padding: 36px 20px; color: var(--text3); font-size: 0.88rem; }
+  .empty-state .empty-icon { font-size: 2.2rem; margin-bottom: 9px; }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 30px; font-size: 0.85rem; z-index: 999; transition: transform 0.3s ease; pointer-events: none; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  @keyframes slideIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes modalIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }
+  ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: var(--bg); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    main { padding: 16px; } nav { padding: 12px 16px 0; } header { padding: 12px 16px; }
+    .week-grid { grid-template-columns: repeat(4, 1fr); }
+    .goals-grid { grid-template-columns: 1fr; }
+    .matrix-grid { grid-template-columns: 1fr; }
+    .matrix-label.vertical { writing-mode: horizontal-tb; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="loading-logo">✦ مساحتي</div>
+  <div class="loading-spinner"></div>
+</div>
+
+<header>
+  <div class="logo">✦ مساحتي</div>
+  <div class="header-right">
+    <div id="headerDate" class="header-date"></div>
+    <span class="sync-status sync-ok" id="syncStatus">✓ متزامن</span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('notes')" id="tab-notes">📋 ملاحظات الأولويات</button>
+  <button onclick="showSection('tasks')" id="tab-tasks">📅 المهام</button>
+  <button onclick="showSection('goals')" id="tab-goals">🎯 الأهداف</button>
+  <button onclick="showSection('works')" id="tab-works">💼 الأعمال والهوايات</button>
+</nav>
+
+<main>
+  <!-- SECTION 1 -->
+  <div class="section active" id="section-notes">
+    <div class="section-title"><span class="icon">📋</span> مصفوفة الأولويات</div>
+    <div class="matrix-grid">
+      <div></div>
+      <div class="matrix-label" style="justify-content:center;">⚡ عاجل</div>
+      <div class="matrix-label" style="justify-content:center;">🕐 غير عاجل</div>
+      <div class="matrix-label vertical">⭐ مهم</div>
+      <div class="matrix-cell cell-1">
+        <div class="cell-header"><div class="cell-badge badge-1">1</div><div class="cell-title">افعل الآن · مهم وعاجل</div></div>
+        <div class="notes-list" id="list-1"></div>
+        <div class="add-note-row"><textarea id="input-1" placeholder="أضف ملاحظة..." rows="1"></textarea><button class="btn btn-sm" onclick="addNote(1)">+</button></div>
+      </div>
+      <div class="matrix-cell cell-2">
+        <div class="cell-header"><div class="cell-badge badge-2">2</div><div class="cell-title">خطط له · مهم وغير عاجل</div></div>
+        <div class="notes-list" id="list-2"></div>
+        <div class="add-note-row"><textarea id="input-2" placeholder="أضف ملاحظة..." rows="1"></textarea><button class="btn btn-sm" onclick="addNote(2)">+</button></div>
+      </div>
+      <div class="matrix-label vertical">💤 غير مهم</div>
+      <div class="matrix-cell cell-3">
+        <div class="cell-header"><div class="cell-badge badge-3">3</div><div class="cell-title">فوّض · غير مهم وعاجل</div></div>
+        <div class="notes-list" id="list-3"></div>
+        <div class="add-note-row"><textarea id="input-3" placeholder="أضف ملاحظة..." rows="1"></textarea><button class="btn btn-sm" onclick="addNote(3)">+</button></div>
+      </div>
+      <div class="matrix-cell cell-4">
+        <div class="cell-header"><div class="cell-badge badge-4">4</div><div class="cell-title">تخلص منه · غير مهم وغير عاجل</div></div>
+        <div class="notes-list" id="list-4"></div>
+        <div class="add-note-row"><textarea id="input-4" placeholder="أضف ملاحظة..." rows="1"></textarea><button class="btn btn-sm" onclick="addNote(4)">+</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section" id="section-tasks">
+    <div class="section-title"><span class="icon">📅</span> المهام</div>
+    <div style="font-size:0.95rem;font-weight:700;color:var(--text2);margin-bottom:12px;">📆 مهام الأسبوع</div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div class="month-tasks-title">📌 مهام هذا الشهر</div>
+    <div id="monthTaskList"></div>
+    <div class="month-add-row">
+      <input type="text" id="monthTaskInput" placeholder="أضف مهمة شهرية...">
+      <button class="btn" onclick="addMonthTask()">إضافة</button>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section" id="section-goals">
+    <div class="section-title"><span class="icon">🎯</span> الأهداف</div>
+    <div class="goals-grid">
+      <div class="card">
+        <div class="goal-card-title">🗓️ أهداف هذا الشهر</div>
+        <div id="monthGoalList"></div>
+        <div class="goal-add-row">
+          <input type="text" id="monthGoalInput" placeholder="أضف هدفاً للشهر...">
+          <button class="btn" onclick="addGoal('month')">إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="goal-card-title">🏆 أهداف هذه السنة</div>
+        <div id="yearGoalList"></div>
+        <div class="goal-add-row">
+          <input type="text" id="yearGoalInput" placeholder="أضف هدفاً للسنة...">
+          <button class="btn" onclick="addGoal('year')">إضافة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section" id="section-works">
+    <div class="section-title"><span class="icon">💼</span> الأعمال والهوايات</div>
+    <div class="wh-controls">
+      <button class="btn" onclick="openWHModal('work')">+ إضافة عمل</button>
+      <button class="btn" style="background:linear-gradient(135deg,var(--accent3),#0ea5e9);" onclick="openWHModal('hobby')">+ إضافة هواية</button>
+    </div>
+    <div class="wh-cards-grid" id="whGrid"></div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="whModal">
+  <div class="modal">
+    <h3>✦ إضافة <span id="modalTypeLabel">عمل</span> جديد</h3>
+    <label>النوع</label>
+    <div class="type-select">
+      <div class="type-opt" id="typeWork" onclick="selectType('work')">💼 عمل</div>
+      <div class="type-opt" id="typeHobby" onclick="selectType('hobby')">🎨 هواية</div>
+    </div>
+    <label>الاسم</label>
+    <input type="text" id="whName" placeholder="اسم العمل أو الهواية...">
+    <div class="modal-btns">
+      <button class="btn" onclick="addWHCard()">إضافة</button>
+      <button class="btn-outline" onclick="closeWHModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, collection, addDoc, deleteDoc, updateDoc, query, orderBy, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCJHGoeSe-PLUBBVj8YmJSxvfDNdbjgu1E",
+  authDomain: "my-personal-space-9ee78.firebaseapp.com",
+  projectId: "my-personal-space-9ee78",
+  storageBucket: "my-personal-space-9ee78.firebasestorage.app",
+  messagingSenderId: "230745953824",
+  appId: "1:230745953824:web:f31cd70029a7d1c2a5ce45"
+});
+
+const auth = getAuth(app);
+const db = getFirestore(app);
+let uid = null;
+let unsubs = [];
+
+// ── AUTH: تسجيل دخول تلقائي مجهول ──
+onAuthStateChanged(auth, async user => {
+  if (user) {
+    uid = user.uid;
+    document.getElementById('loadingScreen').style.display = 'none';
+    initListeners();
+    buildWeekGrid();
+  } else {
+    try { await signInAnonymously(auth); }
+    catch(e) { showToast('خطأ في الاتصال: ' + e.message); }
+  }
+});
+
+// ── FIRESTORE HELPERS ──
+const uDoc = (path) => doc(db, 'users', uid, ...path.split('/'));
+const uCol = (path) => collection(db, 'users', uid, ...path.split('/'));
+
+async function fsAdd(col, data) {
+  setSyncStatus('saving');
+  try { const r = await addDoc(uCol(col), { ...data, createdAt: Date.now() }); setSyncStatus('ok'); return r.id; }
+  catch(e) { setSyncStatus('error'); showToast('خطأ في الحفظ'); }
+}
+async function fsDel(path) {
+  setSyncStatus('saving');
+  try { await deleteDoc(uDoc(path)); setSyncStatus('ok'); }
+  catch(e) { setSyncStatus('error'); }
+}
+async function fsUpd(path, data) {
+  setSyncStatus('saving');
+  try { await updateDoc(uDoc(path), data); setSyncStatus('ok'); }
+  catch(e) { setSyncStatus('error'); }
+}
+
+function setSyncStatus(s) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  if (s === 'saving') { el.className = 'sync-status sync-pending'; el.textContent = '⟳ جارٍ الحفظ...'; }
+  else { el.className = 'sync-status sync-ok'; el.textContent = '✓ متزامن'; }
+}
+
+// ── LISTENERS ──
+function initListeners() {
+  unsubs.forEach(u => u()); unsubs = [];
+
+  [1,2,3,4].forEach(cell => {
+    const q = query(uCol('notes_'+cell), orderBy('createdAt'));
+    unsubs.push(onSnapshot(q, snap => renderNotes(cell, snap.docs.map(d => ({id:d.id,...d.data()})))));
+  });
+
+  [0,1,2,3,4,5,6].forEach(day => {
+    const q = query(uCol('dayTasks_'+day), orderBy('createdAt'));
+    unsubs.push(onSnapshot(q, snap => renderDayTasks(day, snap.docs.map(d => ({id:d.id,...d.data()})))));
+  });
+
+  const qMT = query(uCol('monthTasks'), orderBy('createdAt'));
+  unsubs.push(onSnapshot(qMT, snap => renderMonthTasks(snap.docs.map(d => ({id:d.id,...d.data()})))));
+
+  ['month','year'].forEach(t => {
+    const q = query(uCol(t+'Goals'), orderBy('createdAt'));
+    unsubs.push(onSnapshot(q, snap => renderGoals(t, snap.docs.map(d => ({id:d.id,...d.data()})))));
+  });
+
+  const qWH = query(uCol('whCards'), orderBy('createdAt'));
+  unsubs.push(onSnapshot(qWH, snap => renderWH(snap.docs.map(d => ({id:d.id,...d.data()})))));
+}
+
+// ══ NOTES ══
+window.addNote = async (cell) => {
+  const inp = document.getElementById('input-'+cell);
+  const text = inp.value.trim(); if (!text) return;
+  inp.value = ''; await fsAdd('notes_'+cell, {text});
+};
+window.deleteNote = async (cell, id) => await fsDel('notes_'+cell+'/'+id);
+function renderNotes(cell, notes) {
+  const el = document.getElementById('list-'+cell); if (!el) return;
+  el.innerHTML = notes.map(n => `
+    <div class="note-item">
+      <span style="flex:1">${esc(n.text)}</span>
+      <button class="del-btn" onclick="deleteNote(${cell},'${n.id}')">✕</button>
+    </div>`).join('');
+}
+[1,2,3,4].forEach(c => {
+  document.getElementById('input-'+c).addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addNote(c);} });
+});
+
+// ══ WEEK TASKS ══
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function buildWeekGrid() {
+  const today = new Date().getDay();
+  document.getElementById('weekGrid').innerHTML = DAYS.map((d,i) => `
+    <div class="day-card ${i===today?'today':''}">
+      <div class="day-name">${d}${i===today?'<br>● اليوم':''}</div>
+      <div class="day-tasks" id="dayTasks-${i}"></div>
+      <div class="add-task-row">
+        <input type="text" id="dayInput-${i}" placeholder="مهمة...">
+        <button class="btn btn-sm" onclick="addDayTask(${i})">+</button>
+      </div>
+    </div>`).join('');
+  DAYS.forEach((_,i) => document.getElementById('dayInput-'+i).addEventListener('keydown', e => { if(e.key==='Enter') addDayTask(i); }));
+}
+window.addDayTask = async (day) => {
+  const inp = document.getElementById('dayInput-'+day);
+  const text = inp.value.trim(); if(!text) return;
+  inp.value = ''; await fsAdd('dayTasks_'+day, {text,done:false});
+};
+window.toggleDayTask = async (day,id,done) => await fsUpd('dayTasks_'+day+'/'+id, {done:!done});
+window.deleteDayTask = async (day,id) => await fsDel('dayTasks_'+day+'/'+id);
+function renderDayTasks(day, tasks) {
+  const el = document.getElementById('dayTasks-'+day); if(!el) return;
+  el.innerHTML = tasks.map(t => `
+    <div class="task-item ${t.done?'done':''}">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleDayTask(${day},'${t.id}',${t.done})">
+      <span style="flex:1">${esc(t.text)}</span>
+      <button class="task-del" onclick="deleteDayTask(${day},'${t.id}')">✕</button>
+    </div>`).join('');
+}
+
+// ══ MONTH TASKS ══
+window.addMonthTask = async () => {
+  const inp = document.getElementById('monthTaskInput');
+  const text = inp.value.trim(); if(!text) return;
+  inp.value = ''; await fsAdd('monthTasks', {text,done:false});
+};
+window.toggleMonthTask = async (id,done) => await fsUpd('monthTasks/'+id, {done:!done});
+window.deleteMonthTask = async (id) => await fsDel('monthTasks/'+id);
+function renderMonthTasks(tasks) {
+  const el = document.getElementById('monthTaskList');
+  if(!tasks.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📝</div>لا توجد مهام شهرية بعد</div>';return;}
+  el.innerHTML = tasks.map(t => `
+    <div class="month-task-item ${t.done?'done':''}">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleMonthTask('${t.id}',${t.done})">
+      <span>${esc(t.text)}</span>
+      <button class="btn-danger" onclick="deleteMonthTask('${t.id}')">حذف</button>
+    </div>`).join('');
+}
+document.getElementById('monthTaskInput').addEventListener('keydown', e => { if(e.key==='Enter') addMonthTask(); });
+
+// ══ GOALS ══
+window.addGoal = async (type) => {
+  const inp = document.getElementById(type+'GoalInput');
+  const text = inp.value.trim(); if(!text) return;
+  inp.value = ''; await fsAdd(type+'Goals', {text,done:false});
+};
+window.toggleGoal = async (type,id,done) => await fsUpd(type+'Goals/'+id, {done:!done});
+window.deleteGoal = async (type,id) => await fsDel(type+'Goals/'+id);
+function renderGoals(type, goals) {
+  const el = document.getElementById(type+'GoalList');
+  if(!goals.length){el.innerHTML='<div class="empty-state" style="padding:16px 0"><div class="empty-icon">🎯</div>لا توجد أهداف بعد</div>';return;}
+  el.innerHTML = goals.map(g => `
+    <div class="goal-item ${g.done?'done':''}">
+      <input type="checkbox" ${g.done?'checked':''} onchange="toggleGoal('${type}','${g.id}',${g.done})">
+      <span>${esc(g.text)}</span>
+      <button class="goal-del" onclick="deleteGoal('${type}','${g.id}')">✕</button>
+    </div>`).join('');
+}
+['month','year'].forEach(t => document.getElementById(t+'GoalInput').addEventListener('keydown', e => { if(e.key==='Enter') addGoal(t); }));
+
+// ══ WORKS & HOBBIES ══
+let whType = 'work';
+window.openWHModal = (type) => { whType=type; selectType(type); document.getElementById('whModal').classList.add('open'); setTimeout(()=>document.getElementById('whName').focus(),100); };
+window.closeWHModal = () => { document.getElementById('whModal').classList.remove('open'); document.getElementById('whName').value=''; };
+window.selectType = (type) => {
+  whType=type;
+  document.getElementById('typeWork').className='type-opt'+(type==='work'?' selected-work':'');
+  document.getElementById('typeHobby').className='type-opt'+(type==='hobby'?' selected-hobby':'');
+  document.getElementById('modalTypeLabel').textContent=type==='work'?'عمل':'هواية';
+};
+window.addWHCard = async () => {
+  const name = document.getElementById('whName').value.trim(); if(!name) return;
+  await fsAdd('whCards', {name,type:whType,entries:[]});
+  closeWHModal();
+};
+window.deleteWHCard = async (id) => { if(!confirm('حذف هذا العنصر؟')) return; await fsDel('whCards/'+id); };
+window.addWHEntry = async (cardId) => {
+  const inp = document.getElementById('whEntry-'+cardId);
+  const text = inp.value.trim(); if(!text) return;
+  inp.value = '';
+  const snap = await getDoc(uDoc('whCards/'+cardId));
+  if(snap.exists()) {
+    const entries = snap.data().entries || [];
+    entries.push({id:Date.now(),text});
+    await fsUpd('whCards/'+cardId, {entries});
+  }
+};
+window.deleteWHEntry = async (cardId, entryId) => {
+  const snap = await getDoc(uDoc('whCards/'+cardId));
+  if(snap.exists()) {
+    const entries = (snap.data().entries||[]).filter(e=>e.id!==entryId);
+    await fsUpd('whCards/'+cardId, {entries});
+  }
+};
+function renderWH(cards) {
+  const grid = document.getElementById('whGrid');
+  if(!cards.length){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1;padding:50px 20px"><div class="empty-icon">🌟</div>لم تُضف أعمالاً أو هوايات بعد</div>';return;}
+  grid.innerHTML = cards.map(card=>`
+    <div class="wh-card">
+      <div class="wh-card-header">
+        <span class="wh-type-badge ${card.type==='work'?'badge-work':'badge-hobby'}">${card.type==='work'?'💼 عمل':'🎨 هواية'}</span>
+        <span class="wh-card-name">${esc(card.name)}</span>
+        <button class="btn-danger" onclick="deleteWHCard('${card.id}')">✕</button>
+      </div>
+      <div class="wh-card-body">
+        ${(card.entries||[]).map(e=>`
+          <div class="wh-entry">
+            <span style="flex:1">${esc(e.text)}</span>
+            <button class="wh-entry-del" onclick="deleteWHEntry('${card.id}',${e.id})">✕</button>
+          </div>`).join('')||'<div style="color:var(--text3);font-size:0.82rem;margin-bottom:7px">لا توجد تفاصيل بعد...</div>'}
+        <div class="wh-add-entry">
+          <input type="text" id="whEntry-${card.id}" placeholder="أضف تفصيلاً أو ملاحظة...">
+          <button class="btn btn-sm" onclick="addWHEntry('${card.id}')">+</button>
+        </div>
+      </div>
+    </div>`).join('');
+  cards.forEach(card => {
+    const inp = document.getElementById('whEntry-'+card.id);
+    if(inp) inp.addEventListener('keydown', e => { if(e.key==='Enter') addWHEntry(card.id); });
+  });
+}
+document.getElementById('whName').addEventListener('keydown', e => { if(e.key==='Enter') addWHCard(); });
+document.getElementById('whModal').addEventListener('click', e => { if(e.target===document.getElementById('whModal')) closeWHModal(); });
+
+// ── UTILS ──
+window.esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+window.showToast = (msg) => { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); };
+window.showSection = (name) => {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+};
+
+// ── DATE ──
+const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const n=new Date();
+document.getElementById('headerDate').textContent=`${days[n.getDay()]} ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()}`;
+selectType('work');
+</script>
+</body>
+</html>
